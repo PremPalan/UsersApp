@@ -60,6 +60,10 @@ test {
 	}
 }
 
+tasks.named('bootRun') {
+	systemProperty 'user.timezone', 'UTC'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }
