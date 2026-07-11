@@ -1,67 +1,40 @@
 package com.ram.UsersApp;
 
-import lombok.Builder;
-import lombok.Singular;
+import jakarta.validation.constraints.NegativeOrZero;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Builder
-public record User(Integer id, String email, String name, String password, boolean active, String gravatarUrl, @Singular("role") List<UserRole> userRole){
+@AllArgsConstructor
+@NoArgsConstructor
+@Data
+@Table("USERS")
+public class User {
 
-    public User{
-        Objects.requireNonNull(email);
-        Objects.requireNonNull(name);
-        Objects.requireNonNull(password);
+    @Id
+    private Long id;
 
-        // FIXED: Removed the stray space between the lowercase and uppercase lookaheads
-        Pattern pattern = Pattern.compile("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$");
+    @NotBlank(message = "Email can not be empty")
+    private String email;
 
-        Matcher matcher = pattern.matcher(password);
-        if(!matcher.matches()) throw new IllegalArgumentException("""
-        Password must be at least 8 \
-        characters long and contain at least one number, one uppercase, \
-        one lowercase and one special character""");
+    @NotBlank(message = "Name can not be empty")
+    private String name;
 
-        // FIXED: Removed the stray space before the '+' sign
-        pattern = Pattern.compile("^[a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]+@[a-zA-Z0-9.-]+$");
-        matcher = pattern.matcher(email);
+    private String gravatarUrl;
 
-        if(!matcher.matches()) throw new IllegalArgumentException("Email must be a valid email address");
+    @Pattern(
+            regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$",
+            message = "Password must be at least 8 characters long and contain at least one number, one uppercase, one lowercase and one special character"
+    )
+    private String password;
 
-        if (gravatarUrl == null){
-            gravatarUrl = UserGravatar.getGravatarUrlFromEmail(email);
-        }
+    @Singular("role")
+    private List<UserRole> userRole;
 
-        if(userRole == null) {
-            userRole = new ArrayList<>(){{ add(UserRole.INFO); }};
-        }
-    }
-
-    public User withId(Integer id){
-        return new User(
-                id,
-                this.email(),
-                this.name(),
-                this.password(),
-                this.active(),
-                this.gravatarUrl(),
-                this.userRole()
-        );
-    }
+    private boolean active;
 }
-
-// public record User(Integer id, String email, String name,
-// String password, boolean active, String gravatarUrl,
-// @Singular("role") List<UserRole> userRole){}: This is how you
-// declare a record, providing the name of the fields and their types.
-// Note that we can also use annotations, in this case the @Singular
-// from Lombok.
-
-// public User{}: For this new record type, you can have a canonical
-// constructor, a compact constructor, or a custom constructor. In this
-// case, we are using a compact constructor, enabling us to omit all the
-// arguments and apply certain logic.

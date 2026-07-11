@@ -10,27 +10,24 @@ import org.springframework.context.annotation.Configuration;
 public class UserConfiguration {
 
     @Bean
-    public ApplicationListener<ApplicationReadyEvent> init(SimpleRepository userRepository) {
+    ApplicationListener<ApplicationReadyEvent> init(UserRepository userRepository) {
         return applicationReadyEvent -> {
-
-            User ximena = User.builder()
+            userRepository.save(User.builder()
                     .email("ximena@email.com")
                     .name("Ximena")
                     .password("aw2s0meR!")
-                    .active(true)
                     .role(UserRole.USER)
-                    .build();
-            userRepository.save(ximena);
+                    .active(true)
+                    .build());
 
-            User norma = User.builder()
+            userRepository.save(User.builder()
                     .email("norma@email.com")
                     .name("Norma")
                     .password("aw2s0meR!")
-                    .active(true)
                     .role(UserRole.USER)
                     .role(UserRole.ADMIN)
-                    .build();
-            userRepository.save(norma);
+                    .active(true)
+                    .build());
         };
     }
 }

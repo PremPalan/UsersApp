@@ -34,20 +34,7 @@ public class UsersHttpRequestTests {
 	@Test
 	public void usersEndPointShouldReturnCollectionWithTwoUsers() throws Exception {
 		Collection response = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
-		assertThat(response.size()).isGreaterThan(1);
-	}
-
-	@Test
-	public void shouldRetrunErrorWhenPostBadUserForm() throws Exception {
-		assertThatThrownBy(() -> {
-			User user = User.builder()
-					.email("bademail")
-					.name("Dummy")
-					.active(true)
-					.password("aw2s0")
-					.build();
-		}).isInstanceOf(IllegalArgumentException.class)
-				.hasMessageContaining("Password must be at least 8 characters long and contain at least one number, one uppercase, one lowercase and one special character");
+		assertThat(response.size()).isGreaterThanOrEqualTo(2);
 	}
 
 	@Test
@@ -55,14 +42,15 @@ public class UsersHttpRequestTests {
 		User user = User.builder()
 				.email("dummy@email.com")
 				.name("Dummy")
+				.gravatarUrl("https://www.gravatar.com/avatar/23bb62a7d0ca63c9a804908e57bf6bd4?d=wavatar")
 				.password("aw2s0meR!")
-				.active(true)
 				.role(UserRole.USER)
+				.active(true)
 				.build();
 
 		User response = this.restTemplate.postForObject(BASE_URL + port + USERS_PATH, user, User.class);
 		assertThat(response).isNotNull();
-		assertThat(response.email()).isEqualTo(user.email());
+		assertThat(response.getEmail()).isEqualTo(user.getEmail());
 
 		Collection users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
 		assertThat(users.size()).isGreaterThanOrEqualTo(2);
@@ -71,15 +59,14 @@ public class UsersHttpRequestTests {
 	@Test
 	public void userEndPointDeleteUserShouldReturnVoid() throws Exception {
 		this.restTemplate.delete(BASE_URL + port + USERS_PATH + "/norma@email.com");
-
 		Collection users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
 		assertThat(users.size()).isLessThanOrEqualTo(2);
 	}
 
 	@Test
 	public void userEndPointFindUserShouldReturnUser() throws Exception {
-		User user = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH + "/1", User.class);
+		User user = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH + "/ximena@email.com", User.class);
 		assertThat(user).isNotNull();
-		assertThat(user.email()).isEqualTo("ximena@email.com");
+		assertThat(user.getEmail()).isEqualTo("ximena@email.com");
 	}
 }
