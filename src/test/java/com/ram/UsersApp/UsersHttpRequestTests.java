@@ -33,8 +33,8 @@ public class UsersHttpRequestTests {
 
 	@Test
 	public void usersEndPointShouldReturnCollectionWithTwoUsers() throws Exception {
-		Collection response = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
-		assertThat(response.size()).isGreaterThanOrEqualTo(2);
+		User[] response = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, User[].class);
+		assertThat(response.length).isGreaterThanOrEqualTo(2);
 	}
 
 	@Test
@@ -52,15 +52,15 @@ public class UsersHttpRequestTests {
 		assertThat(response).isNotNull();
 		assertThat(response.getEmail()).isEqualTo(user.getEmail());
 
-		Collection users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
-		assertThat(users.size()).isGreaterThanOrEqualTo(2);
+		User[] users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, User[].class);
+		assertThat(users.length).isGreaterThanOrEqualTo(2);
 	}
 
 	@Test
 	public void userEndPointDeleteUserShouldReturnVoid() throws Exception {
 		this.restTemplate.delete(BASE_URL + port + USERS_PATH + "/norma@email.com");
-		Collection users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, Collection.class);
-		assertThat(users.size()).isLessThanOrEqualTo(2);
+		User[] users = this.restTemplate.getForObject(BASE_URL + port + USERS_PATH, User[].class);
+		assertThat(users.length).isLessThanOrEqualTo(2);
 	}
 
 	@Test

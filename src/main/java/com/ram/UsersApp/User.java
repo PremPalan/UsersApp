@@ -1,21 +1,21 @@
 package com.ram.UsersApp;
 
-import jakarta.validation.constraints.NegativeOrZero;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.relational.core.mapping.Table;
 
+import java.util.Collections;
 import java.util.List;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@Table("USERS")
+@Entity(name="USERS")
 public class User {
 
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     private Long id;
 
@@ -33,8 +33,26 @@ public class User {
     )
     private String password;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "USER_ROLES", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
     @Singular("role")
     private List<UserRole> userRole;
 
     private boolean active;
+
+    @PrePersist
+    private void prePersist(){
+        if(this.gravatarUrl == null){
+            this.gravatarUrl = UserGravatar.getGravatarUrlFromEmail(this.email);
+        }
+        if(this.userRole == null){
+            this.userRole = Collections.singletonList(UserRole.INFO);
+        }
+    }
 }
+
+// @PrePersist: This annotation marks the method as a callback for
+// the corresponding life cycle event. There are many more of these
+// callback annotation markers, such as @PreUpdate, @PreRemove,
+// @PostUpddate, @PostRemove, @PostPersist, and @PostLoad.

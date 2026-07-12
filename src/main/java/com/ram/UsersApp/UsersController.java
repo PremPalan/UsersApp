@@ -31,13 +31,15 @@ public class UsersController {
 
     @RequestMapping(method = {RequestMethod.POST, RequestMethod.PUT})
     public ResponseEntity<User> save(@RequestBody User user) {
-        this.userRepository.save(user);
+        User savedUser = this.userRepository.save(user);
+
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{email}")
-                .buildAndExpand(user.getId())
+                .buildAndExpand(savedUser.getEmail())
                 .toUri();
-        return ResponseEntity.created(location).body(this.userRepository.findByEmail(user.getEmail()).get());
+
+        return ResponseEntity.created(location).body(savedUser);
     }
 
     @DeleteMapping("/{email}")
