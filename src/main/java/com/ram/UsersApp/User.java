@@ -4,35 +4,38 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.redis.core.RedisHash;
+import org.springframework.data.relational.core.mapping.Table;
 
 import java.util.Collection;
+import java.util.UUID;
 
-@Builder
-@AllArgsConstructor
-@NoArgsConstructor
-@Data
-@RedisHash("USERS")
-public class User {
+@Table("PEOPLE")
+public record User (
 
-    @Id
-    @NotBlank(message = "Email can not be empty")
-    private String email;
+        @Id
+        UUID id,
 
-    @NotBlank(message = "Name can not be empty")
-    private String name;
+        @NotBlank(message = "Email can not be empty")
+        String email,
 
-    private String gravatarUrl;
+        @NotBlank(message = "Name can not be empty")
+        String name,
 
-    @Pattern(
-            regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$",
-            message = "Password must be at least 8 characters long and contain at least one number, one uppercase, one lowercase and one special character"
-    )
-    private String password;
+        String gravatarUrl,
 
-    @Singular("role")
-    private Collection<UserRole> userRole;
+        @Pattern(
+                regexp = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$",
+                message = "Password must be at least 8 characters long and contain at least one number, one uppercase, one lowercase and one special character"
+        )
+        String password,
 
-    private boolean active;
+        Collection<UserRole> userRole,
 
+        boolean active
+){
+    public User withGravatarUrl(String email) {
+        String url = UserGravatar.getGravatarUrlFromEmail(email);
+        return new User(UUID.randomUUID(), email, name, url, password,
+                userRole, active);
+    }
 }

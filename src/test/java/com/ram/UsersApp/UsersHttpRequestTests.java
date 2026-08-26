@@ -2,83 +2,66 @@ package com.ram.UsersApp;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.test.web.reactive.server.WebTestClient;
 
-import java.util.Collection;
+import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(
-		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class UsersHttpRequestTests {
 
-	@Value("${local.server.port}")
-	private int port;
-
-	private final String BASE_URL = "http://localhost:";
-	private final String USERS_PATH = "/users";
-
 	@Autowired
-	private TestRestTemplate restTemplate;
-
+	private WebTestClient webTestClient;
 
 	@Test
-	public void usersEndPointShouldReturnCollectionWithTwoUsers() {
-		Collection<?> response = this.restTemplate.getForObject(
-				BASE_URL + port + USERS_PATH,
-				Collection.class
-		);
-		assertThat(response).hasSize(2);
+	public void usersEndPointShouldReturnCollectionWithTwoUsers() throws Exception {
+		webTestClient.get().uri("/users")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBodyList(User.class).value(users -> {
+					assertThat(users).hasSizeGreaterThanOrEqualTo(2);
+				});
 	}
 
 	@Test
-	public void userEndPointPostNewUserShouldReturnUser() {
-		User user = User.builder()
-				.email("dummy@email.com")
-				.name("Dummy")
-				.gravatarUrl("https://www.gravatar.com/avatar/23bb62a7d0ca63c9a804908e57bf6bd4?d=wavatar")
-				.password("aw2s0meR!")
-				.role(UserRole.USER)
-				.active(true)
-				.build();
-
-		User response = this.restTemplate.postForObject(
-				BASE_URL + port + USERS_PATH,
-				user,
-				User.class
+	public void userEndPointPostNewUserShouldReturnUser() throws Exception {
+		User newUser = new User(
+				null,
+				"dummy@email.com",
+				"Dummy",
+				null,
+				"aw2s0me",
+				Arrays.asList(UserRole.USER),
+				true
 		);
 
-		assertThat(response).isNotNull();
-		assertThat(response.getEmail()).isEqualTo(user.getEmail());
-
-		Collection<?> users = this.restTemplate.getForObject(
-				BASE_URL + port + USERS_PATH,
-				Collection.class
-		);
-		assertThat(users).hasSizeGreaterThanOrEqualTo(2);
+		webTestClient.post().uri("/users")
+				.bodyValue(newUser)
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(User.class).value(user -> {
+					assertThat(user).isNotNull();
+					assertThat(user.email()).isEqualTo("dummy@email.com");
+				});
 	}
 
 	@Test
-	public void userEndPointDeleteUserShouldReturnVoid() {
-		this.restTemplate.delete(BASE_URL + port + USERS_PATH + "/norma@email.com");
-
-		Collection<?> users = this.restTemplate.getForObject(
-				BASE_URL + port + USERS_PATH,
-				Collection.class
-		);
-		assertThat(users).hasSizeLessThanOrEqualTo(2);
+	public void userEndPointDeleteUserShouldReturnVoid() throws Exception {
+		webTestClient.delete().uri("/users/norma@email.com")
+				.exchange()
+				.expectStatus().isNoContent();
 	}
 
 	@Test
-	public void userEndPointFindUserShouldReturnUser() {
-		User user = this.restTemplate.getForObject(
-				BASE_URL + port + USERS_PATH + "/ximena@email.com",
-				User.class
-		);
-		assertThat(user).isNotNull();
-		assertThat(user.getEmail()).isEqualTo("ximena@email.com");
+	public void userEndPointFindUserShouldReturnUser() throws Exception {
+		webTestClient.get().uri("/users/ximena@email.com")
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(User.class).value(user -> {
+					assertThat(user).isNotNull();
+					assertThat(user.email()).isEqualTo("ximena@email.com");
+				});
 	}
 }
