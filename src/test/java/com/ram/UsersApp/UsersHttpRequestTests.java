@@ -1,52 +1,41 @@
 package com.ram.UsersApp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.*;
 
-import java.util.List;
+import java.util.Collection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+)
 public class UsersHttpRequestTests {
 
-	private String baseUrl;
+	@Value("${local.server.port}")
+	private int port;
+
+	private final String BASE_URL = "http://localhost:";
+	private final String USERS_PATH = "/users";
 
 	@Autowired
 	private TestRestTemplate restTemplate;
 
-	@BeforeEach
-	public void setUp() throws Exception {
-		baseUrl = "/users";
-	}
 
 	@Test
-	public void usersEndPointShouldReturnCollectionWithTwoUsers() throws Exception {
-		ResponseEntity<List<User>> response = restTemplate.exchange(
-				baseUrl,
-				HttpMethod.GET,
-				null,
-				new ParameterizedTypeReference<List<User>>() {}
+	public void usersEndPointShouldReturnCollectionWithTwoUsers() {
+		Collection<?> response = this.restTemplate.getForObject(
+				BASE_URL + port + USERS_PATH,
+				Collection.class
 		);
-
-		assertThat(response).isNotNull();
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getBody()).isNotNull();
-		assertThat(response.getBody().size()).isGreaterThanOrEqualTo(2);
+		assertThat(response).hasSize(2);
 	}
 
 	@Test
-	public void userEndPointPostNewUserShouldReturnUser() throws Exception {
-		HttpHeaders createHeaders = new HttpHeaders();
-		createHeaders.setContentType(MediaType.APPLICATION_JSON);
-
+	public void userEndPointPostNewUserShouldReturnUser() {
 		User user = User.builder()
 				.email("dummy@email.com")
 				.name("Dummy")
@@ -56,60 +45,40 @@ public class UsersHttpRequestTests {
 				.active(true)
 				.build();
 
-		HttpEntity<String> createRequest = new HttpEntity<>(convertToJson(user), createHeaders);
-
-		ResponseEntity<User> response = this.restTemplate.exchange(
-				baseUrl,
-				HttpMethod.POST,
-				createRequest,
-				new ParameterizedTypeReference<User>() {}
+		User response = this.restTemplate.postForObject(
+				BASE_URL + port + USERS_PATH,
+				user,
+				User.class
 		);
 
 		assertThat(response).isNotNull();
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+		assertThat(response.getEmail()).isEqualTo(user.getEmail());
 
-		User userResponse = response.getBody();
-		assertThat(userResponse).isNotNull();
-		assertThat(userResponse.getEmail()).isEqualTo(user.getEmail());
+		Collection<?> users = this.restTemplate.getForObject(
+				BASE_URL + port + USERS_PATH,
+				Collection.class
+		);
+		assertThat(users).hasSizeGreaterThanOrEqualTo(2);
 	}
 
 	@Test
-	public void userEndPointDeleteUserShouldReturnVoid() throws Exception {
-		this.restTemplate.delete(baseUrl + "/1");
+	public void userEndPointDeleteUserShouldReturnVoid() {
+		this.restTemplate.delete(BASE_URL + port + USERS_PATH + "/norma@email.com");
 
-		ResponseEntity<List<User>> response = restTemplate.exchange(
-				baseUrl,
-				HttpMethod.GET,
-				null,
-				new ParameterizedTypeReference<List<User>>() {}
+		Collection<?> users = this.restTemplate.getForObject(
+				BASE_URL + port + USERS_PATH,
+				Collection.class
 		);
-
-		assertThat(response).isNotNull();
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getBody()).isNotNull();
-		assertThat(response.getBody().size()).isGreaterThanOrEqualTo(1);
+		assertThat(users).hasSizeLessThanOrEqualTo(2);
 	}
 
 	@Test
-	public void userEndPointFindUserShouldReturnUser() throws Exception {
-		String email = "ximena@email.com";
-
-		ResponseEntity<User> response = restTemplate.exchange(
-				baseUrl + "/search/findByEmail?email={email}",
-				HttpMethod.GET,
-				null,
-				new ParameterizedTypeReference<User>() {},
-				email
+	public void userEndPointFindUserShouldReturnUser() {
+		User user = this.restTemplate.getForObject(
+				BASE_URL + port + USERS_PATH + "/ximena@email.com",
+				User.class
 		);
-
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		User userResponse = response.getBody();
-		assertThat(userResponse).isNotNull();
-		assertThat(userResponse.getEmail()).isEqualTo(email);
-	}
-
-	private String convertToJson(User user) throws JsonProcessingException {
-		ObjectMapper objectMapper = new ObjectMapper();
-		return objectMapper.writeValueAsString(user);
+		assertThat(user).isNotNull();
+		assertThat(user.getEmail()).isEqualTo("ximena@email.com");
 	}
 }

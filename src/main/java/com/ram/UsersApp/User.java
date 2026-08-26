@@ -1,24 +1,21 @@
 package com.ram.UsersApp;
 
-import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.redis.core.RedisHash;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.Collection;
 
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
-@Entity(name="USERS")
+@RedisHash("USERS")
 public class User {
 
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
-    private Long id;
-
     @NotBlank(message = "Email can not be empty")
     private String email;
 
@@ -33,26 +30,9 @@ public class User {
     )
     private String password;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "USER_ROLES", joinColumns = @JoinColumn(name = "user_id"))
-    @Enumerated(EnumType.STRING)
     @Singular("role")
-    private List<UserRole> userRole;
+    private Collection<UserRole> userRole;
 
     private boolean active;
 
-    @PrePersist
-    private void prePersist(){
-        if(this.gravatarUrl == null){
-            this.gravatarUrl = UserGravatar.getGravatarUrlFromEmail(this.email);
-        }
-        if(this.userRole == null){
-            this.userRole = Collections.singletonList(UserRole.INFO);
-        }
-    }
 }
-
-// @PrePersist: This annotation marks the method as a callback for
-// the corresponding life cycle event. There are many more of these
-// callback annotation markers, such as @PreUpdate, @PreRemove,
-// @PostUpddate, @PostRemove, @PostPersist, and @PostLoad.

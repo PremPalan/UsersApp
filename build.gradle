@@ -23,8 +23,9 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.webjars:bootstrap:5.2.3'
 
-	//MongoDB
-	implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+	//Redis
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+	developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 
 	// Lombok Tooling
 	compileOnly 'org.projectlombok:lombok'
